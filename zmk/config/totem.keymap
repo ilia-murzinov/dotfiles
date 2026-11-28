@@ -196,9 +196,10 @@
             timeout-ms = <100>;
         };
 
-        language_switch {
-            bindings = <&kp LC(SPACE)>;
-            key-positions = <35 34>;
+        // Both Spaces: Vial combo LT4+LT3 → MO(8) (QMK layer 8 = ZMK sym_add)
+        both_spaces_num {
+            bindings = <&mo 4>;
+            key-positions = <34 35>;
             timeout-ms = <300>;
             layers = <0 2>;
         };
@@ -464,28 +465,28 @@
 
         nav {
             bindings = <
-       &kp LG(N1)      &kp LG(N2)  &kp LG(N3)                &kp LG(N4)                 &kp LG(N5)    &none     &kp PAGE_DOWN  &kp PAGE_UP  &none      &none
-       &kp LEFT_SHIFT  &kp LC(UP)  &kp LC(LEFT)              &kp LC(RIGHT)              &none         &kp LEFT  &kp DOWN       &kp UP       &kp RIGHT  &kp BSPC
-&none  &none           &none       &kp LG(LS(LEFT_BRACKET))  &kp LG(LS(RIGHT_BRACKET))  &none         &none     &none          &none        &none      &none  &none
-                                   &none                     &none                      &none         &none     &none          &none
+       &kp LG(N1)      &kp LG(N2)  &kp LG(N3)                &kp LG(N4)                 &kp LG(N5)    &none          &kp PAGE_DOWN  &kp PAGE_UP  &none      &none
+       &kp LEFT_SHIFT  &kp LC(UP)  &kp LC(LEFT)              &kp LC(RIGHT)              &none         &kp LEFT       &kp DOWN       &kp UP       &kp RIGHT  &kp BSPC
+&none  &none           &none       &kp LG(LS(LEFT_BRACKET))  &kp LG(LS(RIGHT_BRACKET))  &none         &none          &none          &none        &none      &none  &none
+                                   &none                     &none                      &none         &kp LG(SPACE)  &none          &none
             >;
         };
 
         sym {
             bindings = <
-       &kp EXCL   &kp AT       &kp HASH       &kp DOLLAR  &kp QUESTION    &kp CARET  &none             &none              &none      &none
-       &kp MINUS  &kp PLUS     &kp SLASH      &kp ASTRK   &kp EQUAL       &none      &kp LEFT_BRACKET  &kp RIGHT_BRACKET  &kp RCTRL  &kp RIGHT_SHIFT
-&none  &kp UNDER  &kp PERCENT  &kp BACKSLASH  &kp AMPS    &kp PIPE        &none      &kp LEFT_BRACE    &kp RIGHT_BRACE    &none      &none  &none
-                               &none          &none       &lt 4 SPACE     &none      &mo 6             &none
+       &kp GRAVE  &kp TILDE  &kp BACKSLASH  &kp PIPE   &kp QUESTION    &none  &none             &none              &none  &none
+       &kp MINUS  &kp PLUS   &kp SLASH      &kp ASTRK  &kp EQUAL       &none  &kp LEFT_BRACKET  &kp RIGHT_BRACKET  &none  &none
+&none  &kp UNDER  &none      &none          &none      &none           &none  &none             &none              &none  &none  &none
+                             &none          &none      &mo 4           &none  &none             &none
             >;
         };
 
         sym_add {
             bindings = <
-       &kp EXCL   &kp AT       &kp HASH       &kp DOLLAR  &kp QUESTION    &kp N1       &kp N2    &kp N3    &kp N4   &kp N5
-       &kp MINUS  &kp PLUS     &kp SLASH      &kp ASTRK   &kp EQUAL       &kp N6       &kp N7    &kp N8    &kp N9   &kp N0
-&none  &kp UNDER  &kp PERCENT  &kp BACKSLASH  &kp AMPS    &kp PIPE        &kp GRAVE    &kp LPAR  &kp RPAR  &kp DOT  &kp SLASH  &none
-                               &none          &none       &none           &lt 3 SPACE  &mo 6     &none
+       &kp N1         &kp N2            &kp N3          &kp N4      &kp N5         &kp N6     &kp N7    &kp N8           &kp N9             &kp N0
+       &kp EXCL       &kp AT            &kp HASH        &kp DOLLAR  &kp PERCENT    &kp CARET  &kp AMPS  &kp ASTRK        &kp LPAR           &kp RPAR
+&none  &kp LESS_THAN  &kp LEFT_BRACKET  &kp LEFT_BRACE  &none       &none          &none      &none     &kp RIGHT_BRACE  &kp RIGHT_BRACKET  &kp GREATER_THAN  &none
+                                        &none           &none       &none          &none      &none     &none
             >;
         };
 
