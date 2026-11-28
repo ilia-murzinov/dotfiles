@@ -47,6 +47,9 @@ writeToProfile("Default", [
       mapSimultaneous(["j", "l"], { key_up_when: "any" }).to(
         "delete_or_backspace",
       ),
+      mapSimultaneous(["l", ";"], { key_up_when: "any" }).to(
+        "delete_or_backspace",
+      ),
       mapSimultaneous(["j", "k"], { key_up_when: "any" }).to(
         "left_arrow",
         "option",
