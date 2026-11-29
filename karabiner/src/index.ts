@@ -22,8 +22,8 @@ function withoutPointing(manipulators: Manipulator[]): Manipulator[] {
 // Keys with no nav mapping replay as themselves, so a fast space roll with
 // them never eats the space (don't|r → don'tre).
 const identityReplayKeys = [
-  "b", "e", "m", "n", "o", "p", "q", "r", "t", "w", "x", "y", "z",
-  "semicolon", "comma", "period",
+  "b", "e", "n", "o", "p", "q", "r", "t", "w", "x", "y", "z",
+  "semicolon", "period",
 ];
 
 writeToProfile("Default", [
@@ -72,6 +72,8 @@ writeToProfile("Default", [
       map("i").to("page_up"),
       map("c").to("open_bracket", ["command", "shift"]),
       map("v").to("close_bracket", ["command", "shift"]),
+      map("m").to("open_bracket", ["command"]),
+      map("comma").to("close_bracket", ["command"]),
       map("a").to("a", "option"),
       map("s").to("s", "option"),
       map("d").to("d", "option"),
