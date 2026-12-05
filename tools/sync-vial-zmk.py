@@ -154,10 +154,10 @@ def render(text, data, board):
     # Vial TD11: single tap quote, single hold nothing, double tap apostrophe
     # pair, double hold double-quote pair. ZMK composes dance and hold-tap.
     text = re.sub(r'(apos_td:.*?bindings = )<[^;]+;',
-                  r'\1<&vial_quote_single 0 0>, <&vial_quote_double 0 0>;', text, flags=re.S)
+                  r'\1<&vial_quote_single 0 SQT>, <&vial_quote_double 0 0>;', text, flags=re.S)
     if 'vial_quote_single:' not in text:
         extra = ''
-        for name, hold, tap in [('single', '&none', '&kp SQT'),
+        for name, hold, tap in [('single', '&none', '&kp'),
                                  ('double', '&vial_macro_3', '&vial_macro_2')]:
             extra += f'''        vial_quote_{name}: vial_quote_{name} {{
             compatible = "zmk,behavior-hold-tap";
@@ -169,6 +169,8 @@ def render(text, data, board):
 
 '''
         text = text.replace('    behaviors {\n', '    behaviors {\n' + extra, 1)
+    text = re.sub(r'(vial_quote_single:.*?bindings = )<[^;]+;',
+                  r'\1<&none>, <&kp>;', text, flags=re.S)
     text = re.sub(r'(vial_quote_double:.*?bindings = )<[^;]+;',
                   r'\1<&vial_macro_3>, <&vial_macro_2>;', text, flags=re.S)
     macros = ''
