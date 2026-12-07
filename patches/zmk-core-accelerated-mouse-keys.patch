@@ -1,0 +1,2073 @@
+From 6e33be4b6913db8fcaafbbef4e4c1aa8d2628123 Mon Sep 17 00:00:00 2001
+From: Ilia Murzinov <murz42@gmail.com>
+Date: Sun, 6 Dec 2026 15:54:19 +0100
+Subject: [PATCH] feat(behaviors): add optional accelerated mouse keys
+
+Add an opt-in mouse key behavior with independent pointer and scroll
+cadences, configurable accelerated-mode defaults, and momentary quarter,
+half, and maximum speed selection. Send relative events through input
+listeners and expose per-instance devicetree settings and metadata.
+
+Implement from public mouse-key documentation and MIT-licensed ZMK code.
+Document timing and selection rules where public documentation leaves
+behavior unspecified. Existing mouse behaviors retain their defaults and
+do not allocate the new behavior unless its devicetree file is included.
+
+Cover movement, scrolling, configuration, speed selection, cancellation,
+multiple bindings and instances, buttons, and processors with 19
+native_sim snapshot tests.
+---
+ app/CMakeLists.txt                            |   1 +
+ app/Kconfig.behaviors                         |   5 +
+ app/dts/behaviors/mouse_key_accelerated.dtsi  |  20 ++
+ .../zmk,behavior-mouse-key-accelerated.yaml   |  50 ++++
+ .../dt-bindings/zmk/mouse-key-accelerated.h   |  18 ++
+ .../behavior_mouse_key_accelerated.c          | 253 ++++++++++++++++++
+ .../buttons/events.patterns                   |   5 +
+ .../buttons/keycode_events.snapshot           |   5 +
+ .../buttons/native_sim.conf                   |   7 +
+ .../buttons/native_sim.keymap                 |  32 +++
+ .../configured-pointer/events.patterns        |   4 +
+ .../keycode_events.snapshot                   |   5 +
+ .../configured-pointer/native_sim.conf        |   7 +
+ .../configured-pointer/native_sim.keymap      |  37 +++
+ .../configured-wheel/events.patterns          |   4 +
+ .../configured-wheel/keycode_events.snapshot  |   5 +
+ .../configured-wheel/native_sim.conf          |   7 +
+ .../configured-wheel/native_sim.keymap        |  37 +++
+ .../constant-diagonal/events.patterns         |   4 +
+ .../constant-diagonal/keycode_events.snapshot |   3 +
+ .../constant-diagonal/native_sim.conf         |   7 +
+ .../constant-diagonal/native_sim.keymap       |  36 +++
+ .../constant-wheel/events.patterns            |   4 +
+ .../constant-wheel/keycode_events.snapshot    |   2 +
+ .../constant-wheel/native_sim.conf            |   7 +
+ .../constant-wheel/native_sim.keymap          |  33 +++
+ .../defaults-pointer/events.patterns          |   4 +
+ .../defaults-pointer/keycode_events.snapshot  |   3 +
+ .../defaults-pointer/native_sim.conf          |   7 +
+ .../defaults-pointer/native_sim.keymap        |  29 ++
+ .../defaults-wheel/events.patterns            |   4 +
+ .../defaults-wheel/keycode_events.snapshot    |   3 +
+ .../defaults-wheel/native_sim.conf            |   7 +
+ .../defaults-wheel/native_sim.keymap          |  29 ++
+ .../duplicate-direction/events.patterns       |   4 +
+ .../keycode_events.snapshot                   |   3 +
+ .../duplicate-direction/native_sim.conf       |   7 +
+ .../duplicate-direction/native_sim.keymap     |  31 +++
+ .../independent-instances/events.patterns     |   4 +
+ .../keycode_events.snapshot                   |   5 +
+ .../independent-instances/native_sim.conf     |   7 +
+ .../independent-instances/native_sim.keymap   |  45 ++++
+ .../independent-timers/events.patterns        |   4 +
+ .../keycode_events.snapshot                   |   7 +
+ .../independent-timers/native_sim.conf        |   7 +
+ .../independent-timers/native_sim.keymap      |  31 +++
+ .../input-processor/events.patterns           |   4 +
+ .../input-processor/keycode_events.snapshot   |   3 +
+ .../input-processor/native_sim.conf           |   7 +
+ .../input-processor/native_sim.keymap         |  33 +++
+ .../opposites/events.patterns                 |   4 +
+ .../opposites/keycode_events.snapshot         |   2 +
+ .../opposites/native_sim.conf                 |   7 +
+ .../opposites/native_sim.keymap               |  31 +++
+ .../pointer-directions/events.patterns        |   4 +
+ .../keycode_events.snapshot                   |   4 +
+ .../pointer-directions/native_sim.conf        |   7 +
+ .../pointer-directions/native_sim.keymap      |  35 +++
+ .../release-before-delay/events.patterns      |   4 +
+ .../keycode_events.snapshot                   |   0
+ .../release-before-delay/native_sim.conf      |   7 +
+ .../release-before-delay/native_sim.keymap    |  31 +++
+ .../selectors-overlap/events.patterns         |   4 +
+ .../selectors-overlap/keycode_events.snapshot |   7 +
+ .../selectors-overlap/native_sim.conf         |   7 +
+ .../selectors-overlap/native_sim.keymap       |  35 +++
+ .../speed-0/events.patterns                   |   4 +
+ .../speed-0/keycode_events.snapshot           |   6 +
+ .../speed-0/native_sim.conf                   |   7 +
+ .../speed-0/native_sim.keymap                 |  35 +++
+ .../speed-1/events.patterns                   |   4 +
+ .../speed-1/keycode_events.snapshot           |   6 +
+ .../speed-1/native_sim.conf                   |   7 +
+ .../speed-1/native_sim.keymap                 |  35 +++
+ .../speed-2/events.patterns                   |   4 +
+ .../speed-2/keycode_events.snapshot           |   6 +
+ .../speed-2/native_sim.conf                   |   7 +
+ .../speed-2/native_sim.keymap                 |  35 +++
+ .../wheel-directions/events.patterns          |   4 +
+ .../wheel-directions/keycode_events.snapshot  |   4 +
+ .../wheel-directions/native_sim.conf          |   7 +
+ .../wheel-directions/native_sim.keymap        |  35 +++
+ .../docs/keymaps/behaviors/mouse-emulation.md |  96 +++++++
+ 83 files changed, 1377 insertions(+)
+ create mode 100644 app/dts/behaviors/mouse_key_accelerated.dtsi
+ create mode 100644 app/dts/bindings/behaviors/zmk,behavior-mouse-key-accelerated.yaml
+ create mode 100644 app/include/dt-bindings/zmk/mouse-key-accelerated.h
+ create mode 100644 app/src/behaviors/behavior_mouse_key_accelerated.c
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/buttons/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/buttons/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/buttons/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/buttons/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/configured-pointer/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/configured-pointer/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/configured-pointer/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/configured-pointer/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/configured-wheel/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/configured-wheel/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/configured-wheel/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/configured-wheel/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/constant-diagonal/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/constant-diagonal/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/constant-diagonal/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/constant-diagonal/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/constant-wheel/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/constant-wheel/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/constant-wheel/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/constant-wheel/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/defaults-pointer/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/defaults-pointer/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/defaults-pointer/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/defaults-pointer/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/defaults-wheel/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/defaults-wheel/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/defaults-wheel/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/defaults-wheel/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/duplicate-direction/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/duplicate-direction/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/duplicate-direction/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/duplicate-direction/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/independent-instances/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/independent-instances/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/independent-instances/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/independent-instances/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/independent-timers/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/independent-timers/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/independent-timers/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/independent-timers/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/input-processor/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/input-processor/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/input-processor/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/input-processor/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/opposites/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/opposites/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/opposites/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/opposites/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/pointer-directions/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/pointer-directions/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/pointer-directions/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/pointer-directions/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/release-before-delay/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/release-before-delay/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/release-before-delay/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/release-before-delay/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/selectors-overlap/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/selectors-overlap/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/selectors-overlap/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/selectors-overlap/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/speed-0/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/speed-0/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/speed-0/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/speed-0/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/speed-1/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/speed-1/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/speed-1/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/speed-1/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/speed-2/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/speed-2/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/speed-2/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/speed-2/native_sim.keymap
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/wheel-directions/events.patterns
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/wheel-directions/keycode_events.snapshot
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/wheel-directions/native_sim.conf
+ create mode 100644 app/tests/pointing/mouse-key-accelerated/wheel-directions/native_sim.keymap
+
+diff --git a/app/CMakeLists.txt b/app/CMakeLists.txt
+index c41153c..c8e5313 100644
+--- a/app/CMakeLists.txt
++++ b/app/CMakeLists.txt
+@@ -66,6 +66,7 @@ if ((NOT CONFIG_ZMK_SPLIT) OR CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
+   target_sources_ifdef(CONFIG_ZMK_BEHAVIOR_SENSOR_ROTATE_COMMON app PRIVATE src/behaviors/behavior_sensor_rotate_common.c)
+   target_sources_ifdef(CONFIG_ZMK_BEHAVIOR_MOUSE_KEY_PRESS app PRIVATE src/behaviors/behavior_mouse_key_press.c)
+   target_sources_ifdef(CONFIG_ZMK_BEHAVIOR_STUDIO_UNLOCK app PRIVATE src/behaviors/behavior_studio_unlock.c)
++  target_sources_ifdef(CONFIG_ZMK_BEHAVIOR_MOUSE_KEY_ACCELERATED app PRIVATE src/behaviors/behavior_mouse_key_accelerated.c)
+   target_sources_ifdef(CONFIG_ZMK_BEHAVIOR_INPUT_TWO_AXIS app PRIVATE src/behaviors/behavior_input_two_axis.c)
+   target_sources(app PRIVATE src/combo.c)
+   target_sources_ifdef(CONFIG_ZMK_BEHAVIOR_TAP_DANCE app PRIVATE src/behaviors/behavior_tap_dance.c)
+diff --git a/app/Kconfig.behaviors b/app/Kconfig.behaviors
+index da9bcc4..69ba4da 100644
+--- a/app/Kconfig.behaviors
++++ b/app/Kconfig.behaviors
+@@ -105,6 +105,11 @@ config ZMK_BEHAVIOR_TAP_DANCE_MAX_HELD
+ 
+ endif
+ 
++config ZMK_BEHAVIOR_MOUSE_KEY_ACCELERATED
++    bool
++    default y
++    depends on DT_HAS_ZMK_BEHAVIOR_MOUSE_KEY_ACCELERATED_ENABLED && ZMK_POINTING
++
+ config ZMK_BEHAVIOR_INPUT_TWO_AXIS
+     bool
+     default y
+diff --git a/app/dts/behaviors/mouse_key_accelerated.dtsi b/app/dts/behaviors/mouse_key_accelerated.dtsi
+new file mode 100644
+index 0000000..79e7b2c
+--- /dev/null
++++ b/app/dts/behaviors/mouse_key_accelerated.dtsi
+@@ -0,0 +1,20 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++
++/ {
++    behaviors {
++        /omit-if-no-ref/ mka: mouse_key_accelerated {
++            compatible = "zmk,behavior-mouse-key-accelerated";
++            #binding-cells = <1>;
++            display-name = "Accelerated mouse keys";
++        };
++    };
++
++    mka_input_listener: mka_input_listener {
++        compatible = "zmk,input-listener";
++        device = <&mka>;
++    };
++};
+diff --git a/app/dts/bindings/behaviors/zmk,behavior-mouse-key-accelerated.yaml b/app/dts/bindings/behaviors/zmk,behavior-mouse-key-accelerated.yaml
+new file mode 100644
+index 0000000..cf076e5
+--- /dev/null
++++ b/app/dts/bindings/behaviors/zmk,behavior-mouse-key-accelerated.yaml
+@@ -0,0 +1,50 @@
++# Copyright (c) 2026 The ZMK Contributors
++# SPDX-License-Identifier: MIT
++
++description: Accelerated mouse key behavior
++
++compatible: "zmk,behavior-mouse-key-accelerated"
++
++include: one_param.yaml
++
++properties:
++  mousekey-delay:
++    type: int
++    default: 10
++    description: Delay before the first pointer report, in milliseconds.
++  mousekey-interval:
++    type: int
++    default: 20
++    description: Time between pointer reports, in milliseconds.
++  mousekey-move-delta:
++    type: int
++    default: 8
++    description: Minimum accelerated pointer step and scale for the maximum pointer step.
++  mousekey-max-speed:
++    type: int
++    default: 10
++    description: Maximum pointer step as a multiple of mousekey-move-delta.
++  mousekey-time-to-max:
++    type: int
++    default: 30
++    description: Pointer ramp duration after the initial delay, in milliseconds. Zero disables acceleration.
++  mousekey-wheel-delay:
++    type: int
++    default: 10
++    description: Delay before the first scroll report, in milliseconds.
++  mousekey-wheel-interval:
++    type: int
++    default: 80
++    description: Time between scroll reports, in milliseconds.
++  mousekey-wheel-delta:
++    type: int
++    default: 1
++    description: Minimum accelerated scroll step and scale for the maximum scroll step.
++  mousekey-wheel-max-speed:
++    type: int
++    default: 8
++    description: Maximum scroll step as a multiple of mousekey-wheel-delta.
++  mousekey-wheel-time-to-max:
++    type: int
++    default: 40
++    description: Scroll ramp duration after the initial delay, in milliseconds. Zero disables acceleration.
+diff --git a/app/include/dt-bindings/zmk/mouse-key-accelerated.h b/app/include/dt-bindings/zmk/mouse-key-accelerated.h
+new file mode 100644
+index 0000000..a61a969
+--- /dev/null
++++ b/app/include/dt-bindings/zmk/mouse-key-accelerated.h
+@@ -0,0 +1,18 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#pragma once
++
++#define MK_MOVE_UP 0
++#define MK_MOVE_DOWN 1
++#define MK_MOVE_LEFT 2
++#define MK_MOVE_RIGHT 3
++#define MK_WHEEL_UP 4
++#define MK_WHEEL_DOWN 5
++#define MK_WHEEL_LEFT 6
++#define MK_WHEEL_RIGHT 7
++#define MK_ACCEL_0 8
++#define MK_ACCEL_1 9
++#define MK_ACCEL_2 10
+diff --git a/app/src/behaviors/behavior_mouse_key_accelerated.c b/app/src/behaviors/behavior_mouse_key_accelerated.c
+new file mode 100644
+index 0000000..9b7c0c7
+--- /dev/null
++++ b/app/src/behaviors/behavior_mouse_key_accelerated.c
+@@ -0,0 +1,253 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++
++#define DT_DRV_COMPAT zmk_behavior_mouse_key_accelerated
++
++#include <zephyr/device.h>
++#include <zephyr/input/input.h>
++#include <zephyr/kernel.h>
++#include <drivers/behavior.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++#include <zmk/behavior.h>
++
++struct mouse_key_profile {
++    uint32_t delay;
++    uint32_t interval;
++    uint32_t delta;
++    uint32_t max_speed;
++    uint32_t time_to_max;
++};
++
++struct behavior_mouse_key_accelerated_config {
++    struct mouse_key_profile profiles[2];
++};
++
++struct mouse_key_channel {
++    struct k_work_delayable work;
++    const struct device *dev;
++    uint16_t held[4];
++    int64_t ramp_start;
++    int64_t next_report;
++    bool active;
++    bool wheel;
++};
++
++struct behavior_mouse_key_accelerated_data {
++    struct k_mutex lock;
++    struct mouse_key_channel channels[2];
++    uint16_t selectors[3];
++};
++
++static int direction(uint16_t positive, uint16_t negative) {
++    return (positive > 0) - (negative > 0);
++}
++
++static bool channel_active(const struct mouse_key_channel *channel) {
++    return direction(channel->held[3], channel->held[2]) ||
++           direction(channel->held[1], channel->held[0]);
++}
++
++static uint32_t step_size(const struct mouse_key_profile *profile,
++                          const struct behavior_mouse_key_accelerated_data *data,
++                          const struct mouse_key_channel *channel) {
++    uint32_t maximum = profile->delta * profile->max_speed;
++    for (int i = 2; i >= 0; i--) {
++        if (data->selectors[i]) {
++            return MAX(1, maximum / (4 >> i));
++        }
++    }
++
++    if (!profile->time_to_max) {
++        return maximum;
++    }
++
++    int64_t elapsed = CLAMP(k_uptime_get() - channel->ramp_start, 0, profile->time_to_max);
++    return MAX(profile->delta, (uint64_t)maximum * elapsed / profile->time_to_max);
++}
++
++static void tick_work_cb(struct k_work *work) {
++    struct mouse_key_channel *channel =
++        CONTAINER_OF(k_work_delayable_from_work(work), struct mouse_key_channel, work);
++    const struct device *dev = channel->dev;
++    struct behavior_mouse_key_accelerated_data *data = dev->data;
++    const struct behavior_mouse_key_accelerated_config *config = dev->config;
++    const struct mouse_key_profile *profile = &config->profiles[channel->wheel];
++
++    k_mutex_lock(&data->lock, K_FOREVER);
++    if (!channel->active) {
++        k_mutex_unlock(&data->lock);
++        return;
++    }
++
++    int64_t now = k_uptime_get();
++    if (now < channel->next_report) {
++        k_work_reschedule(&channel->work, K_TIMEOUT_ABS_MS(channel->next_report));
++        k_mutex_unlock(&data->lock);
++        return;
++    }
++
++    int x = direction(channel->held[3], channel->held[2]);
++    int y = direction(channel->held[1], channel->held[0]);
++    int step = step_size(profile, data, channel);
++    if (x && y) {
++        step = MAX(1, step * 7071 / 10000);
++    }
++
++    if (x) {
++        input_report_rel(dev, channel->wheel ? INPUT_REL_HWHEEL : INPUT_REL_X, x * step, !y,
++                         K_NO_WAIT);
++    }
++    if (y) {
++        input_report_rel(dev, channel->wheel ? INPUT_REL_WHEEL : INPUT_REL_Y,
++                         (channel->wheel ? -y : y) * step, true, K_NO_WAIT);
++    }
++
++    // Keep the cadence tied to deadlines, rather than accumulating timer rounding.
++    // Skip missed reports instead of sending a burst after a delayed callback.
++    now = k_uptime_get();
++    channel->next_report +=
++        ((now - channel->next_report) / profile->interval + 1) * profile->interval;
++    k_work_schedule(&channel->work, K_TIMEOUT_ABS_MS(channel->next_report));
++    k_mutex_unlock(&data->lock);
++}
++
++static int update_binding(struct zmk_behavior_binding *binding, bool pressed) {
++    if (binding->param1 > MK_ACCEL_2) {
++        return -EINVAL;
++    }
++
++    const struct device *dev = zmk_behavior_get_binding(binding->behavior_dev);
++    struct behavior_mouse_key_accelerated_data *data = dev->data;
++    const struct behavior_mouse_key_accelerated_config *config = dev->config;
++    uint32_t command = binding->param1;
++
++    k_mutex_lock(&data->lock, K_FOREVER);
++    uint16_t *held = command >= MK_ACCEL_0 ? &data->selectors[command - MK_ACCEL_0]
++                                           : &data->channels[command / 4].held[command % 4];
++    if (pressed && *held == UINT16_MAX) {
++        k_mutex_unlock(&data->lock);
++        return -EOVERFLOW;
++    }
++    if (!pressed && !*held) {
++        k_mutex_unlock(&data->lock);
++        return -EINVAL;
++    }
++    *held += pressed ? 1 : -1;
++
++    if (command < MK_ACCEL_0) {
++        struct mouse_key_channel *channel = &data->channels[command / 4];
++        const struct mouse_key_profile *profile = &config->profiles[command / 4];
++        bool active = channel_active(channel);
++        if (active && !channel->active) {
++            channel->ramp_start = k_uptime_get() + profile->delay;
++            channel->next_report = channel->ramp_start;
++            k_work_reschedule(&channel->work, K_TIMEOUT_ABS_MS(channel->next_report));
++        } else if (!active && channel->active) {
++            k_work_cancel_delayable(&channel->work);
++        }
++        channel->active = active;
++    }
++    k_mutex_unlock(&data->lock);
++    return ZMK_BEHAVIOR_OPAQUE;
++}
++
++static int on_binding_pressed(struct zmk_behavior_binding *binding,
++                              struct zmk_behavior_binding_event event) {
++    return update_binding(binding, true);
++}
++
++static int on_binding_released(struct zmk_behavior_binding *binding,
++                               struct zmk_behavior_binding_event event) {
++    return update_binding(binding, false);
++}
++
++static int behavior_mouse_key_accelerated_init(const struct device *dev) {
++    struct behavior_mouse_key_accelerated_data *data = dev->data;
++    k_mutex_init(&data->lock);
++    for (int i = 0; i < ARRAY_SIZE(data->channels); i++) {
++        data->channels[i].dev = dev;
++        data->channels[i].wheel = i == 1;
++        k_work_init_delayable(&data->channels[i].work, tick_work_cb);
++    }
++    return 0;
++}
++
++#if IS_ENABLED(CONFIG_ZMK_BEHAVIOR_METADATA)
++#define COMMAND_METADATA(command, name)                                                            \
++    {.display_name = name, .type = BEHAVIOR_PARAMETER_VALUE_TYPE_VALUE, .value = command}
++
++static const struct behavior_parameter_value_metadata command_values[] = {
++    COMMAND_METADATA(MK_MOVE_UP, "Move up"),
++    COMMAND_METADATA(MK_MOVE_DOWN, "Move down"),
++    COMMAND_METADATA(MK_MOVE_LEFT, "Move left"),
++    COMMAND_METADATA(MK_MOVE_RIGHT, "Move right"),
++    COMMAND_METADATA(MK_WHEEL_UP, "Scroll up"),
++    COMMAND_METADATA(MK_WHEEL_DOWN, "Scroll down"),
++    COMMAND_METADATA(MK_WHEEL_LEFT, "Scroll left"),
++    COMMAND_METADATA(MK_WHEEL_RIGHT, "Scroll right"),
++    COMMAND_METADATA(MK_ACCEL_0, "Quarter speed"),
++    COMMAND_METADATA(MK_ACCEL_1, "Half speed"),
++    COMMAND_METADATA(MK_ACCEL_2, "Maximum speed"),
++};
++
++static const struct behavior_parameter_metadata_set metadata_sets[] = {{
++    .param1_values = command_values,
++    .param1_values_len = ARRAY_SIZE(command_values),
++}};
++
++static const struct behavior_parameter_metadata metadata = {
++    .sets = metadata_sets,
++    .sets_len = ARRAY_SIZE(metadata_sets),
++};
++#endif
++
++static const struct behavior_driver_api behavior_mouse_key_accelerated_driver_api = {
++    .binding_pressed = on_binding_pressed,
++    .binding_released = on_binding_released,
++#if IS_ENABLED(CONFIG_ZMK_BEHAVIOR_METADATA)
++    .parameter_metadata = &metadata,
++#endif
++};
++
++#define PROFILE(n, prefix)                                                                         \
++    {                                                                                              \
++        .delay = DT_INST_PROP(n, prefix##delay),                                                   \
++        .interval = DT_INST_PROP(n, prefix##interval),                                             \
++        .delta = DT_INST_PROP(n, prefix##delta),                                                   \
++        .max_speed = DT_INST_PROP(n, prefix##max_speed),                                           \
++        .time_to_max = DT_INST_PROP(n, prefix##time_to_max),                                       \
++    }
++
++#define VALIDATE_PROFILE(n, prefix, delta, limit)                                                  \
++    BUILD_ASSERT(DT_INST_PROP(n, prefix##delay) >= 0, "Mouse key delay must be nonnegative");      \
++    BUILD_ASSERT(DT_INST_PROP(n, prefix##interval) > 0, "Mouse key interval must be positive");    \
++    BUILD_ASSERT(DT_INST_PROP(n, prefix##time_to_max) >= 0, "Mouse key ramp must be nonnegative"); \
++    BUILD_ASSERT(DT_INST_PROP(n, delta) > 0 && DT_INST_PROP(n, delta) <= limit,                    \
++                 "Mouse key delta exceeds report range");                                          \
++    BUILD_ASSERT(DT_INST_PROP(n, prefix##max_speed) > 0 &&                                         \
++                     DT_INST_PROP(n, prefix##max_speed) <= limit / DT_INST_PROP(n, delta),         \
++                 "Mouse key maximum step exceeds report range");
++
++#define MKA_INST(n)                                                                                \
++    VALIDATE_PROFILE(n, mousekey_, mousekey_move_delta, INT16_MAX)                                 \
++    VALIDATE_PROFILE(n, mousekey_wheel_, mousekey_wheel_delta, INT8_MAX)                           \
++    static struct behavior_mouse_key_accelerated_data data_##n;                                    \
++    static const struct behavior_mouse_key_accelerated_config config_##n = {                       \
++        .profiles =                                                                                \
++            {                                                                                      \
++                {.delay = DT_INST_PROP(n, mousekey_delay),                                         \
++                 .interval = DT_INST_PROP(n, mousekey_interval),                                   \
++                 .delta = DT_INST_PROP(n, mousekey_move_delta),                                    \
++                 .max_speed = DT_INST_PROP(n, mousekey_max_speed),                                 \
++                 .time_to_max = DT_INST_PROP(n, mousekey_time_to_max)},                            \
++                PROFILE(n, mousekey_wheel_),                                                       \
++            },                                                                                     \
++    };                                                                                             \
++    BEHAVIOR_DT_INST_DEFINE(n, behavior_mouse_key_accelerated_init, NULL, &data_##n, &config_##n,  \
++                            POST_KERNEL, CONFIG_KERNEL_INIT_PRIORITY_DEFAULT,                      \
++                            &behavior_mouse_key_accelerated_driver_api);
++
++DT_INST_FOREACH_STATUS_OKAY(MKA_INST)
+diff --git a/app/tests/pointing/mouse-key-accelerated/buttons/events.patterns b/app/tests/pointing/mouse-key-accelerated/buttons/events.patterns
+new file mode 100644
+index 0000000..cf8069c
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/buttons/events.patterns
+@@ -0,0 +1,5 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
++s/.*hid_mouse_button_.*: Mouse buttons set to /buttons /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/buttons/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/buttons/keycode_events.snapshot
+new file mode 100644
+index 0000000..f800822
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/buttons/keycode_events.snapshot
+@@ -0,0 +1,5 @@
++buttons 0x01
++move 8/0
++move 53/0
++move 80/0
++buttons 0x00
+diff --git a/app/tests/pointing/mouse-key-accelerated/buttons/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/buttons/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/buttons/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/buttons/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/buttons/native_sim.keymap
+new file mode 100644
+index 0000000..9199f45
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/buttons/native_sim.keymap
+@@ -0,0 +1,32 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/pointing.h>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_MOVE_RIGHT &mkp LCLK
++                &none &none
++            >;
++        };
++    };
++};
++
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,1,5)
++        ZMK_MOCK_PRESS(0,0,65)
++        ZMK_MOCK_RELEASE(0,0,10)
++        ZMK_MOCK_RELEASE(0,1,100)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/configured-pointer/events.patterns b/app/tests/pointing/mouse-key-accelerated/configured-pointer/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/configured-pointer/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/configured-pointer/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/configured-pointer/keycode_events.snapshot
+new file mode 100644
+index 0000000..7dc6d39
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/configured-pointer/keycode_events.snapshot
+@@ -0,0 +1,5 @@
++move -2/0
++move -3/0
++move -6/0
++move -9/0
++move -12/0
+diff --git a/app/tests/pointing/mouse-key-accelerated/configured-pointer/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/configured-pointer/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/configured-pointer/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/configured-pointer/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/configured-pointer/native_sim.keymap
+new file mode 100644
+index 0000000..e7c7899
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/configured-pointer/native_sim.keymap
+@@ -0,0 +1,37 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_MOVE_LEFT &none
++                &none &none
++            >;
++        };
++    };
++};
++
++&mka {
++    mousekey-delay = <15>;
++    mousekey-interval = <10>;
++    mousekey-move-delta = <2>;
++    mousekey-max-speed = <6>;
++    mousekey-time-to-max = <40>;
++};
++
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,0,60)
++        ZMK_MOCK_RELEASE(0,0,100)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/configured-wheel/events.patterns b/app/tests/pointing/mouse-key-accelerated/configured-wheel/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/configured-wheel/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/configured-wheel/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/configured-wheel/keycode_events.snapshot
+new file mode 100644
+index 0000000..e99f166
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/configured-wheel/keycode_events.snapshot
+@@ -0,0 +1,5 @@
++scroll 2/0
++scroll 3/0
++scroll 6/0
++scroll 9/0
++scroll 12/0
+diff --git a/app/tests/pointing/mouse-key-accelerated/configured-wheel/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/configured-wheel/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/configured-wheel/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/configured-wheel/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/configured-wheel/native_sim.keymap
+new file mode 100644
+index 0000000..d1d5155
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/configured-wheel/native_sim.keymap
+@@ -0,0 +1,37 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_WHEEL_RIGHT &none
++                &none &none
++            >;
++        };
++    };
++};
++
++&mka {
++    mousekey-wheel-delay = <15>;
++    mousekey-wheel-interval = <10>;
++    mousekey-wheel-delta = <2>;
++    mousekey-wheel-max-speed = <6>;
++    mousekey-wheel-time-to-max = <40>;
++};
++
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,0,60)
++        ZMK_MOCK_RELEASE(0,0,100)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/constant-diagonal/events.patterns b/app/tests/pointing/mouse-key-accelerated/constant-diagonal/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/constant-diagonal/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/constant-diagonal/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/constant-diagonal/keycode_events.snapshot
+new file mode 100644
+index 0000000..4b5a7b5
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/constant-diagonal/keycode_events.snapshot
+@@ -0,0 +1,3 @@
++move 56/56
++move 56/56
++move 56/56
+diff --git a/app/tests/pointing/mouse-key-accelerated/constant-diagonal/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/constant-diagonal/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/constant-diagonal/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/constant-diagonal/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/constant-diagonal/native_sim.keymap
+new file mode 100644
+index 0000000..da750ae
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/constant-diagonal/native_sim.keymap
+@@ -0,0 +1,36 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_MOVE_RIGHT &mka MK_MOVE_DOWN
++                &none &none
++            >;
++        };
++    };
++};
++
++&mka {
++    mousekey-time-to-max = <0>;
++    mousekey-wheel-time-to-max = <0>;
++};
++
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,0,2)
++        ZMK_MOCK_PRESS(0,1,53)
++        ZMK_MOCK_RELEASE(0,1,10)
++        ZMK_MOCK_RELEASE(0,0,100)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/constant-wheel/events.patterns b/app/tests/pointing/mouse-key-accelerated/constant-wheel/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/constant-wheel/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/constant-wheel/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/constant-wheel/keycode_events.snapshot
+new file mode 100644
+index 0000000..dc156ad
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/constant-wheel/keycode_events.snapshot
+@@ -0,0 +1,2 @@
++scroll -8/0
++scroll -8/0
+diff --git a/app/tests/pointing/mouse-key-accelerated/constant-wheel/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/constant-wheel/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/constant-wheel/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/constant-wheel/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/constant-wheel/native_sim.keymap
+new file mode 100644
+index 0000000..f8eac3d
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/constant-wheel/native_sim.keymap
+@@ -0,0 +1,33 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_WHEEL_LEFT &none
++                &none &none
++            >;
++        };
++    };
++};
++
++&mka {
++    mousekey-wheel-time-to-max = <0>;
++};
++
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,0,100)
++        ZMK_MOCK_RELEASE(0,0,100)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/defaults-pointer/events.patterns b/app/tests/pointing/mouse-key-accelerated/defaults-pointer/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/defaults-pointer/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/defaults-pointer/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/defaults-pointer/keycode_events.snapshot
+new file mode 100644
+index 0000000..916dd53
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/defaults-pointer/keycode_events.snapshot
+@@ -0,0 +1,3 @@
++move 8/0
++move 53/0
++move 80/0
+diff --git a/app/tests/pointing/mouse-key-accelerated/defaults-pointer/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/defaults-pointer/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/defaults-pointer/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/defaults-pointer/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/defaults-pointer/native_sim.keymap
+new file mode 100644
+index 0000000..f826af3
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/defaults-pointer/native_sim.keymap
+@@ -0,0 +1,29 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_MOVE_RIGHT &none
++                &none &none
++            >;
++        };
++    };
++};
++
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,0,65)
++        ZMK_MOCK_RELEASE(0,0,100)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/defaults-wheel/events.patterns b/app/tests/pointing/mouse-key-accelerated/defaults-wheel/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/defaults-wheel/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/defaults-wheel/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/defaults-wheel/keycode_events.snapshot
+new file mode 100644
+index 0000000..276a3e6
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/defaults-wheel/keycode_events.snapshot
+@@ -0,0 +1,3 @@
++scroll 0/1
++scroll 0/8
++scroll 0/8
+diff --git a/app/tests/pointing/mouse-key-accelerated/defaults-wheel/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/defaults-wheel/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/defaults-wheel/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/defaults-wheel/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/defaults-wheel/native_sim.keymap
+new file mode 100644
+index 0000000..98d3848
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/defaults-wheel/native_sim.keymap
+@@ -0,0 +1,29 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_WHEEL_UP &none
++                &none &none
++            >;
++        };
++    };
++};
++
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,0,185)
++        ZMK_MOCK_RELEASE(0,0,100)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/duplicate-direction/events.patterns b/app/tests/pointing/mouse-key-accelerated/duplicate-direction/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/duplicate-direction/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/duplicate-direction/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/duplicate-direction/keycode_events.snapshot
+new file mode 100644
+index 0000000..916dd53
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/duplicate-direction/keycode_events.snapshot
+@@ -0,0 +1,3 @@
++move 8/0
++move 53/0
++move 80/0
+diff --git a/app/tests/pointing/mouse-key-accelerated/duplicate-direction/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/duplicate-direction/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/duplicate-direction/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/duplicate-direction/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/duplicate-direction/native_sim.keymap
+new file mode 100644
+index 0000000..69ae8cf
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/duplicate-direction/native_sim.keymap
+@@ -0,0 +1,31 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_MOVE_RIGHT &mka MK_MOVE_RIGHT
++                &none &none
++            >;
++        };
++    };
++};
++
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,0,15)
++        ZMK_MOCK_PRESS(0,1,10)
++        ZMK_MOCK_RELEASE(0,0,30)
++        ZMK_MOCK_RELEASE(0,1,100)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/independent-instances/events.patterns b/app/tests/pointing/mouse-key-accelerated/independent-instances/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/independent-instances/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/independent-instances/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/independent-instances/keycode_events.snapshot
+new file mode 100644
+index 0000000..2ed9889
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/independent-instances/keycode_events.snapshot
+@@ -0,0 +1,5 @@
++move 80/0
++move -8/0
++move 80/0
++move -53/0
++move -80/0
+diff --git a/app/tests/pointing/mouse-key-accelerated/independent-instances/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/independent-instances/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/independent-instances/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/independent-instances/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/independent-instances/native_sim.keymap
+new file mode 100644
+index 0000000..2e2e184
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/independent-instances/native_sim.keymap
+@@ -0,0 +1,45 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_MOVE_RIGHT &other_mka MK_MOVE_LEFT
++                &mka MK_ACCEL_2 &none
++            >;
++        };
++    };
++};
++
++/ {
++    behaviors {
++        other_mka: other_mouse_keys {
++            compatible = "zmk,behavior-mouse-key-accelerated";
++            #binding-cells = <1>;
++        };
++    };
++    other_mka_listener {
++        compatible = "zmk,input-listener";
++        device = <&other_mka>;
++    };
++};
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(1,0,5)
++        ZMK_MOCK_PRESS(0,0,15)
++        ZMK_MOCK_PRESS(0,1,17)
++        ZMK_MOCK_RELEASE(0,0,50)
++        ZMK_MOCK_RELEASE(0,1,10)
++        ZMK_MOCK_RELEASE(1,0,100)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/independent-timers/events.patterns b/app/tests/pointing/mouse-key-accelerated/independent-timers/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/independent-timers/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/independent-timers/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/independent-timers/keycode_events.snapshot
+new file mode 100644
+index 0000000..2f6e8af
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/independent-timers/keycode_events.snapshot
+@@ -0,0 +1,7 @@
++move 8/0
++scroll 0/1
++move 53/0
++move 80/0
++move 80/0
++move 80/0
++scroll 0/8
+diff --git a/app/tests/pointing/mouse-key-accelerated/independent-timers/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/independent-timers/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/independent-timers/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/independent-timers/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/independent-timers/native_sim.keymap
+new file mode 100644
+index 0000000..27798a4
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/independent-timers/native_sim.keymap
+@@ -0,0 +1,31 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_MOVE_RIGHT &mka MK_WHEEL_UP
++                &none &none
++            >;
++        };
++    };
++};
++
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,0,15)
++        ZMK_MOCK_PRESS(0,1,80)
++        ZMK_MOCK_RELEASE(0,0,20)
++        ZMK_MOCK_RELEASE(0,1,100)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/input-processor/events.patterns b/app/tests/pointing/mouse-key-accelerated/input-processor/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/input-processor/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/input-processor/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/input-processor/keycode_events.snapshot
+new file mode 100644
+index 0000000..e77a3f5
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/input-processor/keycode_events.snapshot
+@@ -0,0 +1,3 @@
++move 4/0
++move 26/0
++move 40/0
+diff --git a/app/tests/pointing/mouse-key-accelerated/input-processor/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/input-processor/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/input-processor/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/input-processor/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/input-processor/native_sim.keymap
+new file mode 100644
+index 0000000..3b04fc0
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/input-processor/native_sim.keymap
+@@ -0,0 +1,33 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <input/processors.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_MOVE_RIGHT &none
++                &none &none
++            >;
++        };
++    };
++};
++
++&mka_input_listener {
++    input-processors = <&zip_xy_scaler 1 2>;
++};
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,0,65)
++        ZMK_MOCK_RELEASE(0,0,100)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/opposites/events.patterns b/app/tests/pointing/mouse-key-accelerated/opposites/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/opposites/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/opposites/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/opposites/keycode_events.snapshot
+new file mode 100644
+index 0000000..7a1aaba
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/opposites/keycode_events.snapshot
+@@ -0,0 +1,2 @@
++move 8/0
++move 8/0
+diff --git a/app/tests/pointing/mouse-key-accelerated/opposites/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/opposites/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/opposites/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/opposites/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/opposites/native_sim.keymap
+new file mode 100644
+index 0000000..51fc464
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/opposites/native_sim.keymap
+@@ -0,0 +1,31 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_MOVE_RIGHT &mka MK_MOVE_LEFT
++                &none &none
++            >;
++        };
++    };
++};
++
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,0,15)
++        ZMK_MOCK_PRESS(0,1,60)
++        ZMK_MOCK_RELEASE(0,1,15)
++        ZMK_MOCK_RELEASE(0,0,100)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/pointer-directions/events.patterns b/app/tests/pointing/mouse-key-accelerated/pointer-directions/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/pointer-directions/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/pointer-directions/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/pointer-directions/keycode_events.snapshot
+new file mode 100644
+index 0000000..38f402b
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/pointer-directions/keycode_events.snapshot
+@@ -0,0 +1,4 @@
++move 0/-8
++move 0/8
++move -8/0
++move 8/0
+diff --git a/app/tests/pointing/mouse-key-accelerated/pointer-directions/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/pointer-directions/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/pointer-directions/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/pointer-directions/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/pointer-directions/native_sim.keymap
+new file mode 100644
+index 0000000..bc23b4a
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/pointer-directions/native_sim.keymap
+@@ -0,0 +1,35 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_MOVE_UP &mka MK_MOVE_DOWN
++                &mka MK_MOVE_LEFT &mka MK_MOVE_RIGHT
++            >;
++        };
++    };
++};
++
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,0,15)
++        ZMK_MOCK_RELEASE(0,0,10)
++        ZMK_MOCK_PRESS(0,1,15)
++        ZMK_MOCK_RELEASE(0,1,10)
++        ZMK_MOCK_PRESS(1,0,15)
++        ZMK_MOCK_RELEASE(1,0,10)
++        ZMK_MOCK_PRESS(1,1,15)
++        ZMK_MOCK_RELEASE(1,1,10)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/release-before-delay/events.patterns b/app/tests/pointing/mouse-key-accelerated/release-before-delay/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/release-before-delay/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/release-before-delay/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/release-before-delay/keycode_events.snapshot
+new file mode 100644
+index 0000000..e69de29
+diff --git a/app/tests/pointing/mouse-key-accelerated/release-before-delay/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/release-before-delay/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/release-before-delay/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/release-before-delay/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/release-before-delay/native_sim.keymap
+new file mode 100644
+index 0000000..0448532
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/release-before-delay/native_sim.keymap
+@@ -0,0 +1,31 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_MOVE_RIGHT &mka MK_WHEEL_UP
++                &none &none
++            >;
++        };
++    };
++};
++
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,0,2)
++        ZMK_MOCK_PRESS(0,1,2)
++        ZMK_MOCK_RELEASE(0,0,2)
++        ZMK_MOCK_RELEASE(0,1,100)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/selectors-overlap/events.patterns b/app/tests/pointing/mouse-key-accelerated/selectors-overlap/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/selectors-overlap/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/selectors-overlap/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/selectors-overlap/keycode_events.snapshot
+new file mode 100644
+index 0000000..b11472c
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/selectors-overlap/keycode_events.snapshot
+@@ -0,0 +1,7 @@
++move 8/0
++move 20/0
++move 40/0
++move 80/0
++move 40/0
++move 20/0
++move 80/0
+diff --git a/app/tests/pointing/mouse-key-accelerated/selectors-overlap/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/selectors-overlap/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/selectors-overlap/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/selectors-overlap/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/selectors-overlap/native_sim.keymap
+new file mode 100644
+index 0000000..f2885b6
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/selectors-overlap/native_sim.keymap
+@@ -0,0 +1,35 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_MOVE_RIGHT &mka MK_ACCEL_0
++                &mka MK_ACCEL_1 &mka MK_ACCEL_2
++            >;
++        };
++    };
++};
++
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,0,15)
++        ZMK_MOCK_PRESS(0,1,20)
++        ZMK_MOCK_PRESS(1,0,20)
++        ZMK_MOCK_PRESS(1,1,20)
++        ZMK_MOCK_RELEASE(1,1,20)
++        ZMK_MOCK_RELEASE(1,0,20)
++        ZMK_MOCK_RELEASE(0,1,20)
++        ZMK_MOCK_RELEASE(0,0,100)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/speed-0/events.patterns b/app/tests/pointing/mouse-key-accelerated/speed-0/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/speed-0/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/speed-0/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/speed-0/keycode_events.snapshot
+new file mode 100644
+index 0000000..d3f9625
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/speed-0/keycode_events.snapshot
+@@ -0,0 +1,6 @@
++move 0/20
++move 0/20
++move 0/20
++scroll 0/-2
++scroll 0/-2
++move 0/8
+diff --git a/app/tests/pointing/mouse-key-accelerated/speed-0/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/speed-0/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/speed-0/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/speed-0/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/speed-0/native_sim.keymap
+new file mode 100644
+index 0000000..d45b8bb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/speed-0/native_sim.keymap
+@@ -0,0 +1,35 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_MOVE_DOWN &mka MK_ACCEL_0
++                &mka MK_WHEEL_DOWN &none
++            >;
++        };
++    };
++};
++
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,1,5)
++        ZMK_MOCK_PRESS(0,0,60)
++        ZMK_MOCK_RELEASE(0,0,10)
++        ZMK_MOCK_PRESS(1,0,100)
++        ZMK_MOCK_RELEASE(1,0,10)
++        ZMK_MOCK_RELEASE(0,1,10)
++        ZMK_MOCK_PRESS(0,0,15)
++        ZMK_MOCK_RELEASE(0,0,100)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/speed-1/events.patterns b/app/tests/pointing/mouse-key-accelerated/speed-1/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/speed-1/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/speed-1/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/speed-1/keycode_events.snapshot
+new file mode 100644
+index 0000000..29c89bf
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/speed-1/keycode_events.snapshot
+@@ -0,0 +1,6 @@
++move 0/40
++move 0/40
++move 0/40
++scroll 0/-4
++scroll 0/-4
++move 0/8
+diff --git a/app/tests/pointing/mouse-key-accelerated/speed-1/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/speed-1/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/speed-1/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/speed-1/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/speed-1/native_sim.keymap
+new file mode 100644
+index 0000000..cefdf19
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/speed-1/native_sim.keymap
+@@ -0,0 +1,35 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_MOVE_DOWN &mka MK_ACCEL_1
++                &mka MK_WHEEL_DOWN &none
++            >;
++        };
++    };
++};
++
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,1,5)
++        ZMK_MOCK_PRESS(0,0,60)
++        ZMK_MOCK_RELEASE(0,0,10)
++        ZMK_MOCK_PRESS(1,0,100)
++        ZMK_MOCK_RELEASE(1,0,10)
++        ZMK_MOCK_RELEASE(0,1,10)
++        ZMK_MOCK_PRESS(0,0,15)
++        ZMK_MOCK_RELEASE(0,0,100)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/speed-2/events.patterns b/app/tests/pointing/mouse-key-accelerated/speed-2/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/speed-2/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/speed-2/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/speed-2/keycode_events.snapshot
+new file mode 100644
+index 0000000..5a6c2dd
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/speed-2/keycode_events.snapshot
+@@ -0,0 +1,6 @@
++move 0/80
++move 0/80
++move 0/80
++scroll 0/-8
++scroll 0/-8
++move 0/8
+diff --git a/app/tests/pointing/mouse-key-accelerated/speed-2/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/speed-2/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/speed-2/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/speed-2/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/speed-2/native_sim.keymap
+new file mode 100644
+index 0000000..288717d
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/speed-2/native_sim.keymap
+@@ -0,0 +1,35 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_MOVE_DOWN &mka MK_ACCEL_2
++                &mka MK_WHEEL_DOWN &none
++            >;
++        };
++    };
++};
++
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,1,5)
++        ZMK_MOCK_PRESS(0,0,60)
++        ZMK_MOCK_RELEASE(0,0,10)
++        ZMK_MOCK_PRESS(1,0,100)
++        ZMK_MOCK_RELEASE(1,0,10)
++        ZMK_MOCK_RELEASE(0,1,10)
++        ZMK_MOCK_PRESS(0,0,15)
++        ZMK_MOCK_RELEASE(0,0,100)
++    >;
++};
+diff --git a/app/tests/pointing/mouse-key-accelerated/wheel-directions/events.patterns b/app/tests/pointing/mouse-key-accelerated/wheel-directions/events.patterns
+new file mode 100644
+index 0000000..28e653f
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/wheel-directions/events.patterns
+@@ -0,0 +1,4 @@
++/Mouse movement set to 0\/0/d
++/Mouse scroll set to 0\/0/d
++s/.*hid_mouse_movement_set: Mouse movement set to /move /p
++s/.*hid_mouse_scroll_set: Mouse scroll set to /scroll /p
+diff --git a/app/tests/pointing/mouse-key-accelerated/wheel-directions/keycode_events.snapshot b/app/tests/pointing/mouse-key-accelerated/wheel-directions/keycode_events.snapshot
+new file mode 100644
+index 0000000..2b4526e
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/wheel-directions/keycode_events.snapshot
+@@ -0,0 +1,4 @@
++scroll 0/1
++scroll 0/-1
++scroll -1/0
++scroll 1/0
+diff --git a/app/tests/pointing/mouse-key-accelerated/wheel-directions/native_sim.conf b/app/tests/pointing/mouse-key-accelerated/wheel-directions/native_sim.conf
+new file mode 100644
+index 0000000..ac682eb
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/wheel-directions/native_sim.conf
+@@ -0,0 +1,7 @@
++CONFIG_GPIO=n
++CONFIG_ZMK_BLE=n
++CONFIG_LOG=y
++CONFIG_LOG_BACKEND_SHOW_COLOR=n
++CONFIG_ZMK_LOG_LEVEL_DBG=y
++CONFIG_ZMK_POINTING=y
++CONFIG_ZMK_BEHAVIOR_METADATA=y
+diff --git a/app/tests/pointing/mouse-key-accelerated/wheel-directions/native_sim.keymap b/app/tests/pointing/mouse-key-accelerated/wheel-directions/native_sim.keymap
+new file mode 100644
+index 0000000..2f45960
+--- /dev/null
++++ b/app/tests/pointing/mouse-key-accelerated/wheel-directions/native_sim.keymap
+@@ -0,0 +1,35 @@
++/*
++ * Copyright (c) 2026 The ZMK Contributors
++ *
++ * SPDX-License-Identifier: MIT
++ */
++#include <behaviors.dtsi>
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/kscan_mock.h>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++
++/ {
++    keymap {
++        compatible = "zmk,keymap";
++        default_layer {
++            bindings = <
++                &mka MK_WHEEL_UP &mka MK_WHEEL_DOWN
++                &mka MK_WHEEL_LEFT &mka MK_WHEEL_RIGHT
++            >;
++        };
++    };
++};
++
++
++&kscan {
++    events = <
++        ZMK_MOCK_PRESS(0,0,15)
++        ZMK_MOCK_RELEASE(0,0,10)
++        ZMK_MOCK_PRESS(0,1,15)
++        ZMK_MOCK_RELEASE(0,1,10)
++        ZMK_MOCK_PRESS(1,0,15)
++        ZMK_MOCK_RELEASE(1,0,10)
++        ZMK_MOCK_PRESS(1,1,15)
++        ZMK_MOCK_RELEASE(1,1,10)
++    >;
++};
+diff --git a/docs/docs/keymaps/behaviors/mouse-emulation.md b/docs/docs/keymaps/behaviors/mouse-emulation.md
+index dcd1fb7..6803e23 100644
+--- a/docs/docs/keymaps/behaviors/mouse-emulation.md
++++ b/docs/docs/keymaps/behaviors/mouse-emulation.md
+@@ -205,3 +205,99 @@ Both `&mmv` and `&msc` are instances of the `"zmk,behavior-input-two-axis"` beha
+     acceleration-exponent = <0>;
+ };
+ ```
++
++## Accelerated Mouse Keys
++
++The optional `&mka` behavior provides pointer movement and scrolling with the settings documented for [QMK's default accelerated mouse keys](https://docs.qmk.fm/features/mouse_keys#accelerated-mode). It uses separate timers for the pointer and wheel. Including its devicetree file opts into the behavior; existing keymaps do not allocate its state. Use `&mkp` for mouse buttons, including dragging while moving with `&mka`.
++
++Include the behavior and command definitions in your keymap:
++
++```dts
++#include <behaviors/mouse_key_accelerated.dtsi>
++#include <dt-bindings/zmk/mouse-key-accelerated.h>
++```
++
++### Behavior Binding
++
++- Reference: `&mka`
++- Parameter: One of the commands below.
++
++| Command          | Action                                                      |
++| ---------------- | ----------------------------------------------------------- |
++| `MK_MOVE_UP`     | Move up                                                     |
++| `MK_MOVE_DOWN`   | Move down                                                   |
++| `MK_MOVE_LEFT`   | Move left                                                   |
++| `MK_MOVE_RIGHT`  | Move right                                                  |
++| `MK_WHEEL_UP`    | Scroll up                                                   |
++| `MK_WHEEL_DOWN`  | Scroll down                                                 |
++| `MK_WHEEL_LEFT`  | Scroll left                                                 |
++| `MK_WHEEL_RIGHT` | Scroll right                                                |
++| `MK_ACCEL_0`     | Hold for one quarter of the maximum pointer and wheel steps |
++| `MK_ACCEL_1`     | Hold for one half of the maximum pointer and wheel steps    |
++| `MK_ACCEL_2`     | Hold for the maximum pointer and wheel steps                |
++
++For example, `&mka MK_MOVE_RIGHT` moves right while held. Hold `&mka MK_ACCEL_0` at the same time for a fixed quarter speed. The speed commands correspond to QMK's documented `MS_ACL0`, `MS_ACL1`, and `MS_ACL2` fractions. They affect both pointer movement and scrolling within the same behavior instance. They do not generate movement on their own.
++
++### Configuration
++
++Set devicetree properties on `&mka`, for example:
++
++```dts
++&mka {
++    mousekey-delay = <10>;
++    mousekey-interval = <20>;
++    mousekey-move-delta = <8>;
++    mousekey-max-speed = <10>;
++    mousekey-time-to-max = <30>;
++    mousekey-wheel-delay = <10>;
++    mousekey-wheel-interval = <80>;
++    mousekey-wheel-delta = <1>;
++    mousekey-wheel-max-speed = <8>;
++    mousekey-wheel-time-to-max = <40>;
++};
++```
++
++| Property                     | QMK setting                  | Default | Meaning                                              |
++| ---------------------------- | ---------------------------- | ------- | ---------------------------------------------------- |
++| `mousekey-delay`             | `MOUSEKEY_DELAY`             | 10      | Delay before the first pointer report, in ms         |
++| `mousekey-interval`          | `MOUSEKEY_INTERVAL`          | 20      | Time between pointer reports, in ms                  |
++| `mousekey-move-delta`        | `MOUSEKEY_MOVE_DELTA`        | 8       | Initial pointer step, in HID counts                  |
++| `mousekey-max-speed`         | `MOUSEKEY_MAX_SPEED`         | 10      | Maximum pointer step as a multiple of the delta      |
++| `mousekey-time-to-max`       | `MOUSEKEY_TIME_TO_MAX`       | 30      | Pointer ramp duration after the initial delay, in ms |
++| `mousekey-wheel-delay`       | `MOUSEKEY_WHEEL_DELAY`       | 10      | Delay before the first scroll report, in ms          |
++| `mousekey-wheel-interval`    | `MOUSEKEY_WHEEL_INTERVAL`    | 80      | Time between scroll reports, in ms                   |
++| `mousekey-wheel-delta`       | `MOUSEKEY_WHEEL_DELTA`       | 1       | Initial scroll step                                  |
++| `mousekey-wheel-max-speed`   | `MOUSEKEY_WHEEL_MAX_SPEED`   | 8       | Maximum scroll step as a multiple of the delta       |
++| `mousekey-wheel-time-to-max` | `MOUSEKEY_WHEEL_TIME_TO_MAX` | 40      | Scroll ramp duration after the initial delay, in ms  |
++
++A scroll step is a multiple of the host's default scroll step. The host can apply its own pointer acceleration and scroll settings.
++
++Delays and ramp durations must be nonnegative. Intervals, deltas, and maximum speed multipliers must be positive. The delta multiplied by the maximum speed must fit within 32767 pointer counts or 127 scroll steps per axis per report. Invalid settings cause a build error.
++
++### Timing and Simultaneous Keys
++
++The first report follows the configured delay. Releasing a direction before the delay ends produces no movement. Without a speed key, the step grows linearly with elapsed time after that delay, with the delta as a minimum and the delta multiplied by maximum speed as a maximum. A zero ramp duration selects the maximum step immediately after the delay. Reports follow fixed deadlines; if processing falls behind, missed reports are skipped.
++
++Opposite directions cancel on each axis. Holding more than one binding for the same direction keeps that direction active until all of those bindings are released, without multiplying its speed. Adding or removing a direction preserves the acceleration and report cadence while either axis remains active. When both axes stop, the next movement starts with a new delay and ramp. Pointer and wheel movement start and stop independently.
++
++Diagonal movement scales both axes by approximately 1/sqrt(2). Step calculations round down, with a minimum of one count for an active axis. If several speed keys are held, `MK_ACCEL_2` takes precedence over `MK_ACCEL_1`, which takes precedence over `MK_ACCEL_0`. Releasing all speed keys resumes the ramp at its current elapsed time.
++
++:::note[Documentation-based behavior]
++
++This behavior was implemented independently from public user documentation and MIT-licensed ZMK code. It does not claim exact QMK report or timing compatibility. QMK's accelerated-mode documentation states that times are in milliseconds; this behavior uses milliseconds for both time-to-max properties. That documentation does not fully specify interpolation, integer rounding, diagonal movement, or the lifetime and precedence of speed selection. The rules above define those details for ZMK.
++
++:::
++
++### Input Processors
++
++The behavior emits relative input events through `&mka_input_listener`. Configure [input processors](../input-processors/index.md#input-processors-overview) on that listener, for example:
++
++```dts
++#include <input/processors.dtsi>
++
++&mka_input_listener {
++    input-processors = <&zip_xy_scaler 1 2>;
++};
++```
++
++Custom instances of `"zmk,behavior-mouse-key-accelerated"` have independent movement and speed selection state. Each instance needs its own `"zmk,input-listener"` node with its `device` property referencing that instance.
+
+base-commit: 08a86e6690e06399334f8f52eca558ff12a09fbd
+-- 
+2.53.0
+
