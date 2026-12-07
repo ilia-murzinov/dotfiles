@@ -2,12 +2,14 @@ manifest:
   remotes:
     - name: zmkfirmware
       url-base: https://github.com/zmkfirmware
+    - name: ilia
+      url-base: https://github.com/ilia-murzinov
     # Additional modules containing boards/shields/custom code can be listed here as well
     # See https://docs.zephyrproject.org/3.2.0/develop/west/manifest.html#projects
   projects:
     - name: zmk
-      remote: zmkfirmware
-      revision: v0.3
+      remote: ilia
+      revision: 6e33be4b6913db8fcaafbbef4e4c1aa8d2628123
       import: app/west.yml
   self:
     path: config

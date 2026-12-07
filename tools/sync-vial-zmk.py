@@ -49,11 +49,13 @@ def binding(code):
         behavior = 'hml' if match[1].startswith('L') else 'hmr'
         return f'&{behavior} {HOLD[match[1]]} {key(match[2])}'
     if code.startswith('KC_WH_'):
-        return '&qmk_mouse ' + str({'KC_WH_L': 4, 'KC_WH_R': 5, 'KC_WH_U': 6, 'KC_WH_D': 7}[code])
+        return '&mka ' + {'KC_WH_L': 'MK_WHEEL_LEFT', 'KC_WH_R': 'MK_WHEEL_RIGHT',
+                         'KC_WH_U': 'MK_WHEEL_UP', 'KC_WH_D': 'MK_WHEEL_DOWN'}[code]
     if code.startswith('KC_MS_'):
-        return '&qmk_mouse ' + str({'KC_MS_L': 0, 'KC_MS_R': 1, 'KC_MS_U': 2, 'KC_MS_D': 3}[code])
+        return '&mka ' + {'KC_MS_L': 'MK_MOVE_LEFT', 'KC_MS_R': 'MK_MOVE_RIGHT',
+                         'KC_MS_U': 'MK_MOVE_UP', 'KC_MS_D': 'MK_MOVE_DOWN'}[code]
     if code.startswith('KC_BTN'):
-        return '&qmk_mouse ' + str(7 + int(code[6:]))
+        return '&mka MK_BUTTON_' + code[6:]
     return '&kp ' + key(code)
 
 
@@ -84,22 +86,22 @@ def render(text, data, board):
     text = re.sub(r'#define ZMK_POINTING_DEFAULT_(?:MOVE|SCRL)_VAL \d+\n', '', text)
     text = re.sub(r'&(?:mmv|msc) \{.*?\n};\n\n', '', text, flags=re.S)
     text = text.lstrip('\n')
-    if 'qmk_mouse: qmk_mouse' not in text:
-        text += '''
-/ {
-    behaviors {
-        qmk_mouse: qmk_mouse {
-            compatible = "ilia,qmk-mouse";
-            #binding-cells = <1>;
-            display-name = "QMK mouse";
-        };
-    };
-    qmk_mouse_listener {
-        compatible = "zmk,input-listener";
-        device = <&qmk_mouse>;
-    };
-};
-'''
+    text = re.sub(r'\n/ \{\n    behaviors \{\n        qmk_mouse:.*?\n};\n?', '', text, flags=re.S)
+    if '#include <behaviors/mouse_key_accelerated.dtsi>' not in text:
+        text = text.replace('#include <behaviors.dtsi>', '#include <behaviors.dtsi>\n'
+                            '#include <behaviors/mouse_key_accelerated.dtsi>\n'
+                            '#include <dt-bindings/zmk/mouse-key-accelerated.h>', 1)
+    properties = dict(zip(
+        ['mousekey-delay', 'mousekey-interval', 'mousekey-move-delta',
+         'mousekey-max-speed', 'mousekey-time-to-max', 'mousekey-wheel-delay',
+         'mousekey-wheel-interval', 'mousekey-wheel-max-speed', 'mousekey-wheel-time-to-max'],
+        [data['settings'][str(n)] for n in range(9, 18)], strict=True))
+    properties['mousekey-wheel-delta'] = 1
+    settings = '&mka {\n' + ''.join(f'    {name} = <{value}>;\n' for name, value in properties.items()) + '};\n'
+    if '&mka {' in text:
+        text = re.sub(r'&mka \{.*?\n};\n', settings, text, flags=re.S)
+    else:
+        text += '\n' + settings
     layers = [rows(layer, board) for layer in data['layout'][:9]]
     flat = [sum(layer, []) for layer in layers]
     names = ['base', 'rus', 'nav', 'sym', 'lt4_stub', 'mouse', 'media', 'macros', 'sym_add']
@@ -211,19 +213,6 @@ def main():
     args = parser.parse_args()
     data = json.loads((ROOT / 'vial/corne-keymap.vil').read_text())
     failed = False
-    settings = data['settings']
-    values = [settings[str(n)] for n in range(9, 18)]
-    delay, interval, delta, speed, ramp, wheel_delay, wheel_interval, wheel_speed, wheel_ramp = values
-    # QMK stores initial delays in 10 ms units, truncating remainders.
-    header = ('/* Generated from vial/corne-keymap.vil by tools/sync-vial-zmk.py. */\n'
-              f'static const struct qm_config qm_move_config = {{{delay // 10 * 10}, {interval}, {delta}, {speed}, {ramp}}};\n'
-              f'static const struct qm_config qm_wheel_config = {{{wheel_delay // 10 * 10}, {wheel_interval}, 1, {wheel_speed}, {wheel_ramp}}};\n')
-    target = ROOT / 'zmk-piantor/src/vial_mouse_settings.h'
-    if args.check:
-        failed |= target.read_text() != header
-        print(f'{target.relative_to(ROOT)}: {"OK" if target.read_text() == header else "DRIFT"}')
-    else:
-        target.write_text(header)
     for board, path in [('piantor', 'zmk-piantor/config/piantor_pro_bt.keymap')]:
         target = ROOT / path
         before = target.read_text()
