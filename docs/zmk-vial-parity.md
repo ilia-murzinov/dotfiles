@@ -1,8 +1,8 @@
 # Vial and ZMK layout parity
 
-`vial/corne-keymap.vil` is the source for the Piantor user keymap.
-Run `python3 tools/sync-vial-zmk.py` after changing the export. Run the same
-command with `--check` to detect drift without writing files.
+`zmk-piantor/config/piantor_pro_bt.keymap` is the source of truth for Piantor.
+Edit it directly. The Vial export and sync script are historical migration
+inputs. Running the sync overwrites Piantor-specific bindings and names.
 
 The translation covers layers 0–8, all nine active combos, macro text and
 the apostrophe tap dance. Layers 9–15 are unused transparent Vial slots.
@@ -27,18 +27,13 @@ permissive and chordal hold settings.
   [ZMK PR #3582](https://github.com/zmkfirmware/zmk/pull/3582), pinned to
   an exact commit in both the manifest and build workflow. Buttons use
   the same core `&mka` instance to preserve movement while clicking.
-  The sync script writes the ten mouse settings into the keymap.
+  The original sync copied the ten mouse settings into the keymap.
   The core behavior is checked against source-free report traces of the
   previous private implementation. Its two time-to-max properties count
   repeats. Pointer and wheel ramp values remain 30 and 40 repeats.
   USB/Bluetooth transport and host pointer settings can still affect feel.
 - Board fallback keymaps remain upstream defaults. Builds must select the
   user config directory, as the existing build workflows do.
-
-The sync removes previous ZMK-only bindings and combos, including Bluetooth
-selection, reset shortcuts and delete-word combos, from the user keymaps.
-It does not flash a keyboard or verify the current layout stored in Vial's
-device EEPROM. Re-export Vial if that layout has changed.
 
 ## Device checks
 
