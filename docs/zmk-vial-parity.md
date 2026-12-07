@@ -4,25 +4,22 @@
 Edit it directly. The Vial export and sync script are historical migration
 inputs. Running the sync overwrites Piantor-specific bindings and names.
 
-The translation covers layers 0–8, all nine active combos, macro text and
-the apostrophe tap dance. Layers 9–15 are unused transparent Vial slots.
+The original translation covered layers 0–8, all nine active combos, and
+macro text. Layers 9–15 are unused transparent Vial slots.
 The right home-row GUI modifier stays Right GUI. Both thumb layer-taps send
 Space. The numeric layer retains Vial's angle brackets and disabled keys.
 Combos activate on layers whose resolved keycodes match their Vial inputs.
-The combo window is 100 ms; the tap-hold term is 300 ms. Quick tap and
-prior-idle filtering are disabled. Home-row modifiers use balanced hold-tap
-with opposite-hand triggers and thumb exceptions to approximate Vial's
-permissive and chordal hold settings.
+The translated combos use a 100 ms window. Piantor uses a 280 ms home-row
+hold term, a 175 ms quick-tap window, and a 150 ms prior-idle guard with
+opposite-hand triggers.
 
 ## Limits
 
 - Piantor includes Corne's two outer Play/Pause keys.
 - RGB is disabled. Vial's RGB toggle has no action.
 - Piantor does not have the four encoders saved in the Vial export.
-- QMK and ZMK have different event handling. The quote dance uses nested
-  ZMK tap-dance/hold-tap behaviors for single quote, no single-hold action,
-  paired apostrophes on double tap, and paired double quotes on double hold.
-  Selection and hold timing need device verification; exact timing is not proven.
+- The quote key sends a plain apostrophe. Shift selects the double quote
+  on host layouts that put it on the same key.
 - Piantor currently tests the optional core `&mka` behavior from
   [ZMK PR #3582](https://github.com/zmkfirmware/zmk/pull/3582), pinned to
   an exact commit in both the manifest and build workflow. Buttons use
@@ -41,8 +38,9 @@ Build and flash both halves using the board's config. Check Q+W for Escape,
 Z+X for Tab, J+K+L for Enter, L+semicolon for Backspace, S+D+F for mouse,
 both Spaces for layer 8, and both MO(1)/MO(2) thumbs for Caps Word.
 On navigation, Down+Up sends Alt+Left; Up+Right sends Alt+Right.
-Check both Space holds, same-hand rolls, opposite-hand modifiers, quote
-single/double tap and hold, all three personal macros, and mouse scrolling.
+Check both Space holds, same-hand rolls, opposite-hand modifiers, the quote
+key, all three personal macros, mouse scrolling, and dragging with the left
+mouse button held while moving the pointer.
 
 ## Mouse regression check
 
